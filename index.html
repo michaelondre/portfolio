@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>3D City Wheel</title>
+    <style>
+        body {
+            margin: 0;
+            background-color: #000; /* Pitch Black */
+            color: #fff;
+            font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+            overflow: hidden;
+            height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: flex-end; 
+            padding-right: 15%; /* Keeps wheel on the right side */
+            user-select: none; /* Prevents text highlighting while dragging */
+        }
+
+        /* --- RED INDICATOR --- */
+        .indicator {
+            position: absolute;
+            right: calc(15% + 280px);
+            width: 12px;
+            height: 12px;
+            background-color: #ff3333; /* Red Dot */
+            border-radius: 50%;
+            z-index: 10;
+            box-shadow: 0 0 15px #ff3333; /* Red Glow */
+            pointer-events: none; /* Let clicks pass through if needed */
+        }
+
+        .scene {
+            width: 300px;
+            height: 400px;
+            position: relative;
+            perspective: 1000px;
+            /* Creates the fade-out effect at top and bottom */
+            mask-image: linear-gradient(to bottom, transparent 0%, black 30%, black 70%, transparent 100%);
+            -webkit-mask-image: linear-gradient(to bottom, transparent 0%, black 30%, black 70%, transparent 100%);
+        }
+
+        .wheel {
+            width: 100%;
+            height: 100%;
+            position: absolute;
+            transform-style: preserve-3d;
+            top: 50%;
+            left: 50%;
+        }
+
+        .city-item {
+            position: absolute;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 40px; 
+            line-height: 40px;
+            font-size: 24px;
+            text-align: left;
+            backface-visibility: hidden; 
+            white-space: nowrap;
+            cursor: pointer;
+            transition: color 0.3s, text-shadow 0.3s;
+        }
+
+        /* Hover Color Match */
+        .city-item:hover {
+            color: #ff3333;
+            text-shadow: 0 0 10px rgba(255, 51, 51, 0.5);
+        }
+
+    </style>
+</head>
+<body>
+
+    <div class="indicator"></div>
+
+    <div class="scene">
+        <div class="wheel" id="wheel"></div>
+    </div>
+
+    <script>
+        // --- DATA CONFIGURATION ---
+        // 1. Add your links here. 
+        // 2. Use "#" if you don't have a page for it yet.
+        const cities = [
+            { name: "Atlanta, Georgia", url: "/atlanta" },
+            { name: "Paris, France", url: "https://www.paris.fr" },
+            { name: "Tokyo, Japan", url: "#" },
+            { name: "Berlin, Germany", url: "#" },
+            { name: "Oslo, Norway", url: "#" },
+            { name: "Copenhagen, Denmark", url: "#" },
+            { name: "London, UK", url: "#" },
+            { name: "Madrid, Spain", url: "#" },
+            { name: "Helsinki, Finland", url: "#" },
+            { name: "Shanghai, China", url: "#" },
+            { name: "San Francisco, USA", url: "#" },
+            { name: "Sao Palo, Brazil", url: "#" },
+            { name: "Auckland, New Zealand", url: "#" },
+            { name: "Sydney, Australia", url: "#" },
+            { name: "New York, USA", url: "#" },
+            { name: "Stockholm, Sweden", url: "#" },
+            { name: "Dubai, UAE", url: "#" },
+            { name: "Seoul, South Korea", url: "#" },
+            { name: "Rome, Italy", url: "#" },
+            { name: "Toronto, Canada", url: "#" }
+        ];
+
+        const wheel = document.getElementById('wheel');
+        const radius = 350; 
+        
+        // --- BUILD WHEEL ---
+        const totalItems = cities.length;
+        const theta = 360 / totalItems; 
+
+        cities.forEach((city, index) => {
+            const el = document.createElement('div');
+            el.className = 'city-item';
+            el.innerText = city.name;
+            el.dataset.url = city.url;
+
+            const angle = theta * index;
+            // Rotate and push out to create the cylinder
+            el.style.transform = `rotateX(-${angle}deg) translateZ(${radius}px)`;
+            
+            // Click Handler
+            el.onclick = () => {
+                if (!hasMoved) {
+                    window.location.href = city.url; 
+                }
+            };
+
+            wheel.appendChild(el);
+        });
+
+        // --- ANIMATION ---
+        let currentRotation = 0;
+        let targetRotation = 0;
+        let isDragging = false;
+        let startY = 0;
+        let startRotation = 0;
+        let hasMoved = false; 
+        const autoScrollSpeed = 0.2; // Speed of the auto-spin
+
+        function animate() {
+            if (!isDragging) {
+                // Smooth easing
+                currentRotation += (targetRotation - currentRotation) * 0.05;
+                targetRotation += autoScrollSpeed; 
+            }
+            
+            wheel.style.transform = `translate(-50%, -50%) rotateX(${currentRotation}deg)`;
+            requestAnimationFrame(animate);
+        }
+
+        // --- INTERACTION ---
+        window.addEventListener('mousedown', (e) => {
+            isDragging = true;
+            hasMoved = false; 
+            startY = e.clientY;
+            startRotation = targetRotation;
+        });
+
+        window.addEventListener('mousemove', (e) => {
+            if (!isDragging) return;
+            
+            const deltaY = e.clientY - startY;
+            
+            // Detect if user is dragging (scrolling) or clicking
+            if (Math.abs(deltaY) > 5) {
+                hasMoved = true;
+            }
+
+            targetRotation = startRotation + (deltaY * 0.5); 
+            currentRotation = targetRotation; 
+        });
+
+        window.addEventListener('mouseup', () => {
+            isDragging = false;
+        });
+
+        window.addEventListener('wheel', (e) => {
+            targetRotation += e.deltaY * 0.1;
+        });
+
+        animate();
+
+    </script>
+</body>
+</html>
